@@ -30,7 +30,7 @@ export default function DashboardPage() {
           showIcon
           title="Customers cannot buy gold right now"
           description={data.buying_reason}
-          action={can('rates:create') ? <Link to="/rates">Go to gold rate</Link> : undefined}
+          action={can('rates:view') ? <Link to="/rates">View gold rate</Link> : undefined}
         />
       )}
 

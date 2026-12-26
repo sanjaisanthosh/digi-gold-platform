@@ -30,6 +30,7 @@ from app.api import (
 from app.core.config import get_settings
 from app.core.db import engine
 from app.services.expiry import run_daily
+from app.services.live_rates import run_daily_rate_sync
 
 settings = get_settings()
 
@@ -40,11 +41,13 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(m
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    task = None
+    tasks: list[asyncio.Task[None]] = []
     if settings.run_scheduler and settings.env != "test":
-        task = asyncio.create_task(run_daily(settings.reminder_hour))
+        tasks.append(asyncio.create_task(run_daily(settings.reminder_hour)))
+        if settings.live_rate_sync_enabled:
+            tasks.append(asyncio.create_task(run_daily_rate_sync(settings.live_rate_sync_hour)))
     yield
-    if task:
+    for task in tasks:
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task

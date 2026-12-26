@@ -6,7 +6,8 @@ and RTK Query, following the team's React setup.
 ```
 src/
   api/types.ts        short names for the generated API types
-  config/tenant.ts    which client this build is serving (host name or VITE_TENANT_SLUG)
+  config/env.ts       environment variables (API URL, tenant slug, asset URL resolver)
+  config/tenant.ts    re-exports tenant/API config from env.ts
   store/              Redux store; api/ holds RTK Query endpoints per area
   providers/          theme (client branding, dark mode) and auth (session, permissions)
   routes/             router, sign-in and permission guards

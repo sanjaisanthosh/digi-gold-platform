@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ConfigProvider, Result, Spin, theme as antdTheme } from 'antd'
 import { usePublicConfigQuery } from '../store/api/authApi.ts'
+import { resolveAssetUrl } from '../config/env.ts'
 import { errorStatus } from '@digigold/web-common/utils/errors.ts'
 import { ThemeContext, type Brand, type ThemeMode } from './themeContext.ts'
 
@@ -83,7 +84,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const b = config?.branding
     return {
       name: b?.display_name || config?.name || 'CRM',
-      logoUrl: b?.logo_url ?? '',
+      logoUrl: resolveAssetUrl(b?.logo_url),
       primaryColor: b?.primary_color ?? '#B8860B',
       secondaryColor: b?.secondary_color ?? '#1F2937',
       supportEmail: b?.support_email ?? '',
@@ -104,7 +105,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     if (!config) return
     document.title = `${brand.name} · CRM`
-    setFavicon(config.branding.favicon_url ?? '')
+    setFavicon(resolveAssetUrl(config.branding.favicon_url))
     loadFont(fontFamily)
   }, [config, brand.name, fontFamily])
 

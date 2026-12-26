@@ -16,10 +16,13 @@ The name, logo, colours and support contacts are fetched from the client's brand
 
 ```bash
 npm ci
-npm run web         # browser preview on http://localhost:8081
-npm start           # Expo Go on a phone; use your computer's address for the API
+cp .env.example .env.local   # or create .env.qa / .env.prod
+npm run web                  # browser preview on http://localhost:8081 (.env.local)
+npm run web:qa               # browser preview using .env.qa
+npm run web:prod             # browser preview using .env.prod
+npm start                    # Expo Go on a phone (.env.local); use :qa or :prod for other envs
 npm run typecheck && npm run lint
-npm run api:types   # after the API changes: regenerates src/api/schema.d.ts
+npm run api:types            # after the API changes: regenerates src/api/schema.d.ts
 ```
 
 On a phone, `localhost` is the phone itself, so set `EXPO_PUBLIC_API_URL` to your computer's

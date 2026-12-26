@@ -77,6 +77,13 @@ async def _reminders() -> None:
     await engine.dispose()
 
 
+async def _sync_live_rates(force: bool) -> None:
+    from app.services.live_rates import sync_live_rates
+
+    print(await sync_live_rates(force=force))
+    await engine.dispose()
+
+
 def export_openapi(path: str) -> None:
     """Write the API schema the web apps generate their TypeScript types from."""
     from app.main import app
@@ -101,6 +108,10 @@ def main() -> None:
     sub.add_parser(
         "send-expiry-reminders", help="send today's lot expiry reminders now (also runs daily)"
     )
+    sync_rates = sub.add_parser(
+        "sync-live-rates", help="fetch today's live gold rates from Nebula now (also runs daily)"
+    )
+    sync_rates.add_argument("--force", action="store_true", help="re-sync even if synced today")
     schema = sub.add_parser("export-openapi", help="write the OpenAPI schema to a file")
     schema.add_argument("path", nargs="?", default="openapi.json")
     args = parser.parse_args()
@@ -112,6 +123,8 @@ def main() -> None:
         asyncio.run(_seed_demo())
     elif args.command == "send-expiry-reminders":
         asyncio.run(_reminders())
+    elif args.command == "sync-live-rates":
+        asyncio.run(_sync_live_rates(args.force))
     elif args.command == "export-openapi":
         export_openapi(args.path)
 

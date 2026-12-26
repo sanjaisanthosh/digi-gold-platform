@@ -572,6 +572,10 @@
             "title": "Buying Paused",
             "type": "boolean"
           },
+          "rate_city": {
+            "title": "Rate City",
+            "type": "string"
+          },
           "rates": {
             "additionalProperties": {
               "anyOf": [
@@ -597,6 +601,7 @@
         },
         "required": [
           "scheme_purity",
+          "rate_city",
           "rates",
           "buying_open",
           "buying_paused",
@@ -2918,6 +2923,57 @@
         "title": "RateIn",
         "type": "object"
       },
+      "RateSyncIn": {
+        "properties": {
+          "force": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          }
+        },
+        "title": "RateSyncIn",
+        "type": "object"
+      },
+      "RateSyncOut": {
+        "properties": {
+          "failed_cities": {
+            "title": "Failed Cities",
+            "type": "integer"
+          },
+          "rates": {
+            "title": "Rates",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "tenants": {
+            "title": "Tenants",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tenants",
+          "rates",
+          "skipped",
+          "failed_cities"
+        ],
+        "title": "RateSyncOut",
+        "type": "object"
+      },
       "RedeemIn": {
         "properties": {
           "code": {
@@ -3526,6 +3582,13 @@
             "default": "3",
             "title": "Rate Change Confirm Pct"
           },
+          "rate_city": {
+            "default": "madurai",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Rate City",
+            "type": "string"
+          },
           "redemption_threshold_grams": {
             "anyOf": [
               {
@@ -3625,6 +3688,13 @@
           "rate_change_confirm_pct": {
             "default": "3",
             "title": "Rate Change Confirm Pct",
+            "type": "string"
+          },
+          "rate_city": {
+            "default": "madurai",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Rate City",
             "type": "string"
           },
           "redemption_threshold_grams": {
@@ -4796,6 +4866,17 @@
       },
       "app__api__crm_rates__RateOut": {
         "properties": {
+          "base_price_per_gram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Price Per Gram"
+          },
           "change_pct": {
             "anyOf": [
               {
@@ -4806,6 +4887,17 @@
               }
             ],
             "title": "Change Pct"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
           },
           "created_at": {
             "format": "date-time",
@@ -4824,6 +4916,17 @@
             ],
             "title": "Entered By"
           },
+          "gst_amount_per_gram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gst Amount Per Gram"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -4833,12 +4936,51 @@
             "title": "Large Change Confirmed",
             "type": "boolean"
           },
+          "market_timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Timestamp"
+          },
+          "price_for_100g": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price For 100G"
+          },
+          "price_for_10g": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price For 10G"
+          },
           "purity": {
             "title": "Purity",
             "type": "string"
           },
           "rate_per_gram": {
             "title": "Rate Per Gram",
+            "type": "string"
+          },
+          "source": {
+            "default": "manual",
+            "title": "Source",
             "type": "string"
           }
         },
@@ -6028,6 +6170,53 @@
         "summary": "Reset Password",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/console/rates/sync": {
+      "post": {
+        "description": "Manually trigger an immediate live gold rate sync from Nebula.",
+        "operationId": "sync_rates_now_api_v1_console_rates_sync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateSyncIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateSyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sync Rates Now",
+        "tags": [
+          "platform console"
         ]
       }
     },

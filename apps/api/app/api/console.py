@@ -15,6 +15,7 @@ from app.core.email import send_email, temp_password_email
 from app.models import Tenant
 from app.schemas.tenant_config import Branding, Features
 from app.services import audit, config_cache
+from app.services.live_rates import sync_live_rates
 from app.services.tenants import create_tenant
 from app.services.users import EmailTaken
 
@@ -162,3 +163,21 @@ async def set_features(tenant_id: UUID, body: Features, admin: PlatformAdmin, se
         changes=changes,
     )
     return tenant
+
+
+class RateSyncIn(BaseModel):
+    tenant_id: UUID | None = None
+    force: bool = False
+
+
+class RateSyncOut(BaseModel):
+    tenants: int
+    rates: int
+    skipped: int
+    failed_cities: int
+
+
+@router.post("/rates/sync", response_model=RateSyncOut)
+async def sync_rates_now(body: RateSyncIn, admin: PlatformAdmin):
+    """Manually trigger an immediate live gold rate sync from Nebula."""
+    return await sync_live_rates(tenant_id=body.tenant_id, force=body.force)

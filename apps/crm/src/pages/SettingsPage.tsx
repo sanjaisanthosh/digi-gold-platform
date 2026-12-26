@@ -29,7 +29,7 @@ interface SettingsForm {
   settlement_hold_days: number
   price_lock_minutes: number
   daily_rate_deadline: Dayjs
-  rate_change_confirm_pct: number
+  rate_city: string
   reminder_days_before_expiry: string[]
   reminder_every_days_after_expiry: number
   manual_refund_enabled: boolean
@@ -47,15 +47,17 @@ const toForm = (s: SchemeSettings): SettingsForm => ({
   settlement_hold_days: s.settlement_hold_days ?? 2,
   price_lock_minutes: s.price_lock_minutes ?? 5,
   daily_rate_deadline: dayjs(`2000-01-01T${s.daily_rate_deadline ?? '11:00:00'}`),
-  rate_change_confirm_pct: Number(s.rate_change_confirm_pct),
+  rate_city: s.rate_city ?? 'madurai',
   reminder_days_before_expiry: (s.reminder_days_before_expiry ?? []).map(String),
   reminder_every_days_after_expiry: s.reminder_every_days_after_expiry ?? 7,
   manual_refund_enabled: Boolean(s.manual_refund_enabled),
 })
 
-const fromForm = (f: SettingsForm): SchemeSettingsIn => ({
+const fromForm = (f: SettingsForm, current: SchemeSettings): SchemeSettingsIn => ({
   ...f,
   daily_rate_deadline: f.daily_rate_deadline.format('HH:mm:00'),
+  rate_city: f.rate_city.trim().toLowerCase(),
+  rate_change_confirm_pct: current.rate_change_confirm_pct,
   reminder_days_before_expiry: f.reminder_days_before_expiry.map(Number),
 })
 
@@ -85,7 +87,7 @@ function SchemeSettingsForm() {
 
   const onFinish = async (values: SettingsForm) => {
     try {
-      await save(fromForm(values)).unwrap()
+      await save(fromForm(values, data)).unwrap()
       toast.success('Settings saved. They apply to new payments; earlier lots keep their terms.')
     } catch (e) {
       toast.error(errorMessage(e))
@@ -173,25 +175,22 @@ function SchemeSettingsForm() {
       )}
       {section(
         'Gold rate',
-        'Safeguards for the daily rate your staff publish.',
+        'Live daily gold rate city and buying schedule.',
         <>
+          <InputContainer
+            type="input"
+            name="rate_city"
+            label="Live rate city"
+            required
+            placeholder="e.g. madurai"
+            notes="City passed to the live gold rate provider (synced daily)."
+          />
           <InputContainer
             type="time"
             name="daily_rate_deadline"
-            label="Publish today's rate by"
+            label="Daily rate expected by"
             required
-            notes="Buying pauses after this time until today's rate is published."
-          />
-          <InputContainer
-            type="number"
-            name="rate_change_confirm_pct"
-            label="Ask to confirm a rate change above"
-            suffix="%"
-            min={0}
-            max={100}
-            precision={2}
-            required
-            notes="Catches typos such as an extra zero."
+            notes="Buying pauses after this time if today's rate has not synced yet."
           />
         </>,
       )}
@@ -287,6 +286,7 @@ function SchemeSettingsForm() {
 const ACTION_LABELS: Record<string, string> = {
   'settings.updated': 'Settings changed',
   'rate.published': 'Rate published',
+  'rate.synced': 'Live rate synced',
   'buying.paused': 'Buying paused or reopened',
   'redemption.created': 'Gold redeemed',
   'lot.refunded': 'Refund recorded',

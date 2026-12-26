@@ -2,12 +2,14 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 
+from app.core.config import get_settings
 from app.core.deps import Session, Staff, require
 from app.models import Tenant
 from app.schemas.tenant_config import SchemeSettings, merged
 from app.services import audit, config_cache
+from app.services.live_rates import sync_live_rates
 
 router = APIRouter(prefix="/crm/settings", tags=["crm settings"])
 
@@ -25,6 +27,7 @@ async def save_settings_page(
     body: SchemeSettings,
     staff: Annotated[Staff, Depends(require("settings:edit"))],
     session: Session,
+    tasks: BackgroundTasks,
 ):
     """Replace the settings. Changes apply to new payments only; past lots keep their terms."""
     tenant = await session.get(Tenant, staff.tenant_id)
@@ -44,4 +47,11 @@ async def save_settings_page(
             entity_id=tenant.id,
             changes=changes,
         )
+        settings = get_settings()
+        if (
+            "rate_city" in changes
+            and settings.live_rate_sync_enabled
+            and settings.env != "test"
+        ):
+            tasks.add_task(sync_live_rates, tenant_id=tenant.id, force=True)
     return body

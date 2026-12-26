@@ -33,6 +33,13 @@ class RateOut(BaseModel):
     id: UUID
     purity: str
     rate_per_gram: Decimal
+    source: str = "manual"
+    city: str | None = None
+    base_price_per_gram: Decimal | None = None
+    gst_amount_per_gram: Decimal | None = None
+    price_for_10g: Decimal | None = None
+    price_for_100g: Decimal | None = None
+    market_timestamp: datetime | None = None
     change_pct: Decimal | None
     large_change_confirmed: bool
     entered_by: UUID | None
@@ -41,6 +48,7 @@ class RateOut(BaseModel):
 
 class CurrentRatesOut(BaseModel):
     scheme_purity: str
+    rate_city: str
     rates: dict[str, RateOut | None]
     buying_open: bool
     buying_paused: bool
@@ -58,6 +66,7 @@ async def _current(session, tenant: Tenant) -> CurrentRatesOut:
     rates = {p: await latest_rate(session, tenant.id, p) for p in ("22K", "24K")}
     return CurrentRatesOut(
         scheme_purity=scheme.purity,
+        rate_city=scheme.rate_city,
         rates={p: RateOut.model_validate(r) if r else None for p, r in rates.items()},
         buying_open=status.open,
         buying_paused=tenant.buying_paused,

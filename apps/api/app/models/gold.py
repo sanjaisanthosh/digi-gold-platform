@@ -3,19 +3,31 @@ from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, IdMixin
 
 
 class GoldRate(IdMixin, Base):
-    """A rate per gram (before GST) entered by staff. The newest one per purity is current."""
+    """A rate per gram (final price for purchases, with optional base/GST breakdown).
+
+    The newest row per (tenant_id, purity) is current.
+    """
 
     __tablename__ = "gold_rates"
 
     tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
     purity: Mapped[str] = mapped_column(String(3))
     rate_per_gram: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    source: Mapped[str] = mapped_column(String(20), default="manual")
+    city: Mapped[str | None] = mapped_column(String(60))
+    base_price_per_gram: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    gst_amount_per_gram: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    price_for_10g: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    price_for_100g: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    market_timestamp: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rate_metadata: Mapped[dict | None] = mapped_column(JSONB)
     entered_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("staff_users.id", ondelete="SET NULL")
     )

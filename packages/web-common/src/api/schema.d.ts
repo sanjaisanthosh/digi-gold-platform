@@ -507,6 +507,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/rates/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Rates Now
+         * @description Manually trigger an immediate live gold rate sync from Nebula.
+         */
+        post: operations["sync_rates_now_api_v1_console_rates_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/tenants": {
         parameters: {
             query?: never;
@@ -1649,6 +1669,8 @@ export interface components {
             buying_open: boolean;
             /** Buying Paused */
             buying_paused: boolean;
+            /** Rate City */
+            rate_city: string;
             /** Rates */
             rates: {
                 [key: string]: components["schemas"]["app__api__crm_rates__RateOut"] | null;
@@ -2675,6 +2697,27 @@ export interface components {
             /** Rate Per Gram */
             rate_per_gram: number | string;
         };
+        /** RateSyncIn */
+        RateSyncIn: {
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+            /** Tenant Id */
+            tenant_id?: string | null;
+        };
+        /** RateSyncOut */
+        RateSyncOut: {
+            /** Failed Cities */
+            failed_cities: number;
+            /** Rates */
+            rates: number;
+            /** Skipped */
+            skipped: number;
+            /** Tenants */
+            tenants: number;
+        };
         /** RedeemIn */
         RedeemIn: {
             /** Code */
@@ -2950,6 +2993,11 @@ export interface components {
              */
             rate_change_confirm_pct: number | string;
             /**
+             * Rate City
+             * @default madurai
+             */
+            rate_city: string;
+            /**
              * Redemption Threshold Grams
              * @default 1
              */
@@ -3024,6 +3072,11 @@ export interface components {
              * @default 3
              */
             rate_change_confirm_pct: string;
+            /**
+             * Rate City
+             * @default madurai
+             */
+            rate_city: string;
             /**
              * Redemption Threshold Grams
              * @default 1
@@ -3520,8 +3573,12 @@ export interface components {
         };
         /** RateOut */
         app__api__crm_rates__RateOut: {
+            /** Base Price Per Gram */
+            base_price_per_gram?: string | null;
             /** Change Pct */
             change_pct: string | null;
+            /** City */
+            city?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3529,6 +3586,8 @@ export interface components {
             created_at: string;
             /** Entered By */
             entered_by: string | null;
+            /** Gst Amount Per Gram */
+            gst_amount_per_gram?: string | null;
             /**
              * Id
              * Format: uuid
@@ -3536,10 +3595,21 @@ export interface components {
             id: string;
             /** Large Change Confirmed */
             large_change_confirmed: boolean;
+            /** Market Timestamp */
+            market_timestamp?: string | null;
+            /** Price For 100G */
+            price_for_100g?: string | null;
+            /** Price For 10G */
+            price_for_10g?: string | null;
             /** Purity */
             purity: string;
             /** Rate Per Gram */
             rate_per_gram: string;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
         };
     };
     responses: never;
@@ -4428,6 +4498,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_rates_now_api_v1_console_rates_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateSyncIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateSyncOut"];
+                };
             };
             /** @description Validation Error */
             422: {

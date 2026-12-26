@@ -51,6 +51,7 @@ class SchemeSettings(_Strict):
     """Business rules the client edits on the CRM settings page."""
 
     purity: Literal["22K", "24K"] = "22K"
+    rate_city: str = Field("madurai", min_length=1, max_length=60)
     min_payment_inr: Money = Decimal("100")
     max_payment_inr: Money = Decimal("50000")
     redemption_threshold_grams: Grams = Decimal("1")
@@ -64,6 +65,14 @@ class SchemeSettings(_Strict):
     reminder_days_before_expiry: list[int] = Field(default_factory=lambda: [60, 30, 7])
     reminder_every_days_after_expiry: int = Field(7, ge=1, le=30)
     manual_refund_enabled: bool = False
+
+    @field_validator("rate_city")
+    @classmethod
+    def _rate_city(cls, v: str) -> str:
+        city = v.strip().lower()
+        if not city:
+            raise ValueError("rate_city cannot be blank")
+        return city
 
     @field_validator("reminder_days_before_expiry")
     @classmethod

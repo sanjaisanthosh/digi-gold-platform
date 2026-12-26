@@ -63,6 +63,14 @@ class Settings(BaseSettings):
     run_scheduler: bool = True
     reminder_hour: int = 8
 
+    # Daily live gold rate sync (Nebula Metals API).
+    live_rate_sync_enabled: bool = True
+    live_rate_api_url: str = "https://workspace.nebulaapi.com/gold_price"
+    live_rate_level: str = "retail"
+    live_rate_default_city: str = "madurai"
+    live_rate_sync_hour: int = 9
+    live_rate_timeout_seconds: float = 15.0
+
     # Uploaded images. Stored on local disk under media_dir and served at media_url_path;
     # set media_base_url to a CDN or bucket URL when files are moved to object storage.
     media_dir: str = "media"

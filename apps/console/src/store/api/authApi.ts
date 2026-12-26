@@ -4,7 +4,7 @@ import { apiSlice } from './apiSlice.ts'
 /** Platform admins sign in without a client (no tenant). */
 export const authApi = apiSlice.injectEndpoints({
   endpoints: (build) => ({
-    login: build.mutation<TokensOut | PasswordChangeRequired, { email: string; password: string }>(
+    login: build.mutation<TokensOut | PasswordChangeRequired, { tenant: null, email: string; password: string }>(
       { query: (body) => ({ url: '/auth/login', method: 'POST', body }) },
     ),
     firstLogin: build.mutation<TokensOut, { password_change_token: string; new_password: string }>({

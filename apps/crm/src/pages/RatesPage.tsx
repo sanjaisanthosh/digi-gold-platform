@@ -1,28 +1,21 @@
 import { useState } from 'react'
-import { Alert, Button, Form, Input, Modal, Segmented, Skeleton, Table } from 'antd'
+import { Alert, Button, Input, Modal, Segmented, Skeleton, Table } from 'antd'
 import { toast } from 'sonner'
 import { PageHeader } from '@digigold/web-common/components/PageHeader.tsx'
 import { Card } from '@digigold/web-common/components/ui/Card.tsx'
 import { Badge } from '@digigold/web-common/components/ui/Badge.tsx'
-import InputContainer from '@digigold/web-common/shared-components/InputContainer.tsx'
 import { useAuth } from '../providers/authContext.ts'
 import {
   useCurrentRatesQuery,
-  usePublishRateMutation,
   useRateHistoryQuery,
   useSetBuyingPausedMutation,
 } from '../store/api/goldApi.ts'
 import type { GoldRate, Purity } from '../api/types.ts'
 import { usePagination } from '@digigold/web-common/hooks/usePagination.ts'
-import { errorBody, errorMessage, errorStatus } from '@digigold/web-common/utils/errors.ts'
+import { errorMessage } from '@digigold/web-common/utils/errors.ts'
 import { formatDateTime, formatInr, formatPct } from '@digigold/web-common/utils/format.ts'
 
 const PURITIES: Purity[] = ['22K', '24K']
-
-interface RateForm {
-  purity: Purity
-  rate_per_gram: number
-}
 
 export default function RatesPage() {
   const { can } = useAuth()
@@ -33,40 +26,9 @@ export default function RatesPage() {
     ...params,
     purity: historyPurity === 'all' ? undefined : historyPurity,
   })
-  const [publish, { isLoading: publishing }] = usePublishRateMutation()
   const [setPaused, { isLoading: pausing }] = useSetBuyingPausedMutation()
-  const [form] = Form.useForm<RateForm>()
-  // useModal (not Modal.confirm) so the dialog follows the client's theme.
-  const [modal, modalContext] = Modal.useModal()
   const [pauseReason, setPauseReason] = useState('')
   const [pauseOpen, setPauseOpen] = useState(false)
-
-  const submit = async (values: RateForm, confirm = false) => {
-    try {
-      await publish({ ...values, confirm_large_change: confirm }).unwrap()
-      toast.success(`${values.purity} rate published: ${formatInr(values.rate_per_gram)}/g`)
-      form.resetFields(['rate_per_gram'])
-    } catch (e) {
-      const body = errorBody(e)
-      // A big jump from the last rate is usually a typo, so the API asks to confirm it.
-      if (errorStatus(e) === 409 && body?.code === 'confirm_large_change') {
-        modal.confirm({
-          title: 'Publish this rate?',
-          content: (
-            <p>
-              {formatInr(values.rate_per_gram)}/g is {formatPct(String(body.change_pct))} from the
-              previous rate of {formatInr(String(body.previous_rate))}/g. Check the figure before
-              publishing.
-            </p>
-          ),
-          okText: 'Yes, publish',
-          onOk: () => submit(values, true),
-        })
-        return
-      }
-      toast.error(errorMessage(e))
-    }
-  }
 
   const togglePause = async (paused: boolean) => {
     try {
@@ -80,13 +42,30 @@ export default function RatesPage() {
   }
 
   const columns = [
-    { title: 'Published', dataIndex: 'created_at', render: formatDateTime },
+    { title: 'Updated', dataIndex: 'created_at', render: formatDateTime },
     { title: 'Purity', dataIndex: 'purity' },
     {
-      title: 'Rate per gram',
+      title: 'Base price',
+      dataIndex: 'base_price_per_gram',
+      align: 'right' as const,
+      render: (v: string | null) => (v ? formatInr(v) : '—'),
+    },
+    {
+      title: 'GST (3%)',
+      dataIndex: 'gst_amount_per_gram',
+      align: 'right' as const,
+      render: (v: string | null) => (v ? formatInr(v) : '—'),
+    },
+    {
+      title: 'Final price',
       dataIndex: 'rate_per_gram',
       align: 'right' as const,
-      render: formatInr,
+      render: (v: string) => <span className="font-semibold">{formatInr(v)}</span>,
+    },
+    {
+      title: 'City',
+      dataIndex: 'city',
+      render: (v: string | null) => (v ? <span className="capitalize">{v}</span> : '—'),
     },
     {
       title: 'Change',
@@ -102,10 +81,13 @@ export default function RatesPage() {
 
   return (
     <>
-      {modalContext}
       <PageHeader
         title="Gold rate"
-        description="Customers buy at the latest published rate for the scheme purity."
+        description={
+          current
+            ? `Daily live rates synced automatically for ${current.rate_city} (final price includes 3% GST).`
+            : 'Daily live rates synced automatically (final price includes 3% GST).'
+        }
         actions={
           can('rates:edit') &&
           current &&
@@ -134,7 +116,7 @@ export default function RatesPage() {
               description={current.reason}
             />
           )}
-          <div className="grid gap-4 md:grid-cols-3 mb-6">
+          <div className="grid gap-4 md:grid-cols-2 mb-6">
             {PURITIES.map((p, idx) => {
               const rate = current.rates[p] as GoldRate | null | undefined
               const isScheme = p === current.scheme_purity
@@ -157,59 +139,46 @@ export default function RatesPage() {
                     )}
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs uppercase tracking-[0.16em] font-semibold text-[var(--crm-muted)]">
-                        {p} per gram
+                        {p} per gram · Final price
                       </span>
-                      {isScheme && <Badge>Scheme purity</Badge>}
+                      <div className="flex items-center gap-1.5">
+                        {rate?.source === 'nebula' && <Badge variant="success">Live</Badge>}
+                        {isScheme && <Badge>Scheme purity</Badge>}
+                      </div>
                     </div>
                     <div className="font-display text-4xl font-semibold tabular-nums mt-3 text-[var(--crm-ink)]">
                       {rate ? formatInr(rate.rate_per_gram) : 'Not set'}
                     </div>
-                    <div className="text-xs text-[var(--crm-muted)] mt-2">
-                      {rate ? `Updated ${formatDateTime(rate.created_at)}` : 'No rate published yet'}
+                    {rate && (rate.base_price_per_gram || rate.gst_amount_per_gram) && (
+                      <div className="mt-3 pt-3 border-t border-[var(--crm-border-subtle)] grid grid-cols-2 gap-3 text-sm tabular-nums">
+                        <div>
+                          <div className="text-xs text-[var(--crm-muted)]">Base price</div>
+                          <div className="font-medium text-[var(--crm-ink)]">
+                            {rate.base_price_per_gram ? formatInr(rate.base_price_per_gram) : '—'}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-[var(--crm-muted)]">GST (3%)</div>
+                          <div className="font-medium text-[var(--crm-ink)]">
+                            {rate.gst_amount_per_gram ? formatInr(rate.gst_amount_per_gram) : '—'}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    <div className="text-xs text-[var(--crm-muted)] mt-3">
+                      {rate
+                        ? `Updated ${formatDateTime(rate.created_at)}${rate.city ? ` · ${rate.city}` : ''}`
+                        : 'No rate synced yet'}
                     </div>
                   </Card>
                 </div>
               )
             })}
-            {can('rates:create') && (
-              <div className="crm-stagger crm-delay-3">
-                <Card className="h-full">
-                  <Form<RateForm>
-                    form={form}
-                    layout="vertical"
-                    initialValues={{ purity: current.scheme_purity as Purity }}
-                    onFinish={(v) => submit(v)}
-                    requiredMark={false}
-                  >
-                    <InputContainer
-                      type="radio"
-                      name="purity"
-                      label="Publish a new rate"
-                      isToggleButton
-                      options={PURITIES.map((p) => ({ label: p, value: p }))}
-                    />
-                    <InputContainer
-                      type="number"
-                      name="rate_per_gram"
-                      required
-                      label="Rate per gram"
-                      prefix="₹"
-                      min={1}
-                      precision={2}
-                      placeholder="e.g. 7250.00"
-                    />
-                    <Button type="primary" htmlType="submit" loading={publishing} block>
-                      Publish rate
-                    </Button>
-                  </Form>
-                </Card>
-              </div>
-            )}
           </div>
         </>
       )}
 
-      <Card className="p-0! crm-stagger crm-delay-4">
+      <Card className="p-0! crm-stagger crm-delay-3">
         <div className="flex items-center justify-between p-4 border-b border-[var(--crm-border-subtle)]">
           <h3 className="m-0 text-base font-semibold text-[var(--crm-ink)]">Rate history</h3>
           <Segmented
@@ -228,7 +197,7 @@ export default function RatesPage() {
           dataSource={history.data?.items}
           loading={history.isFetching}
           pagination={pagination(history.data?.total)}
-          scroll={{ x: 600 }}
+          scroll={{ x: 720 }}
         />
       </Card>
 

@@ -1,16 +1,17 @@
 /**
- * The client (tenant) this CRM is serving.
+ * Environment and tenant configuration for this CRM instance.
  *
- * One build serves every client: in production the slug is the first label of the host
- * name (sri-gold.crm.example.com -> "sri-gold"); locally it comes from VITE_TENANT_SLUG.
+ * One build can serve a single configured client (via VITE_TENANT_SLUG) or derive the
+ * tenant slug from the first label of the hostname (sri-gold.crm.example.com -> "sri-gold").
  */
-function resolveTenantSlug(): string {
-  const fromEnv = import.meta.env.VITE_TENANT_SLUG?.trim()
-  if (fromEnv) return fromEnv
-  const [first] = window.location.hostname.split('.')
-  return first === 'localhost' ? 'demo' : first
-}
-
-export const TENANT_SLUG = resolveTenantSlug()
-
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+export {
+  API_BASE_URL,
+  API_ORIGIN,
+  APP_ENV,
+  IS_LOCAL,
+  IS_PROD,
+  IS_QA,
+  TENANT_SLUG,
+  resolveAssetUrl,
+  type AppEnv,
+} from './env.ts'

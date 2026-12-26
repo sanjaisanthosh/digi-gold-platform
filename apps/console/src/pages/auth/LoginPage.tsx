@@ -7,6 +7,7 @@ import { useLoginMutation } from '../../store/api/authApi.ts'
 import { errorMessage } from '@digigold/web-common/utils/errors.ts'
 
 interface LoginForm {
+  tenant: any;
   email: string
   password: string
 }
@@ -22,7 +23,8 @@ export default function LoginPage() {
   const onFinish = async (values: LoginForm) => {
     setError(null)
     try {
-      const result = await login(values).unwrap()
+
+      const result = await login({ ...values, tenant: null }).unwrap();
       if (result.status === 'password_change_required') {
         // Signed in with a temporary password: a permanent one is set before anything else.
         navigate('/first-login', {
