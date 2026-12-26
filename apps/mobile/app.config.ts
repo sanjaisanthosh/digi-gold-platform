@@ -4,7 +4,7 @@ import type { ExpoConfig } from 'expo/config'
 /**
  * One codebase, one app per client.
  */
-// test
+// test tesst 
 const config: ExpoConfig = {
   name: process.env.APP_NAME ?? 'Digi Gold',
   slug: process.env.APP_SLUG ?? 'digi-gold',
