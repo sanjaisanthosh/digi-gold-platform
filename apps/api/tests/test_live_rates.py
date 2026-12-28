@@ -3,7 +3,13 @@ import json
 import httpx
 import pytest
 
-from app.services.live_rates import LiveRateError, parse_nebula_response, sync_live_rates
+from app.core.config import get_settings
+from app.services.live_rates import (
+    LiveRateError,
+    fetch_nebula_rates,
+    parse_nebula_response,
+    sync_live_rates,
+)
 from tests.conftest import API, create_tenant, customer_sign_in, sign_in_first_time
 
 NEBULA_SAMPLE = {
@@ -121,3 +127,22 @@ async def test_sync_live_rates_groups_by_city_and_serves_crm_and_app(client, adm
     app_rate = (await client.get(f"{API}/app/rate", headers=customer)).json()
     assert app_rate["rate_per_gram"] == "12015.00"
     assert app_rate["buying_open"] is True
+
+
+async def test_fetch_nebula_rates_sends_api_key_header(monkeypatch):
+    monkeypatch.setenv("DG_LIVE_RATE_API_KEY", "test-nebula-jwt")
+    get_settings.cache_clear()
+    seen_auth: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_auth.append(request.headers.get("Authorization"))
+        return httpx.Response(200, json=NEBULA_SAMPLE)
+
+    try:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as mock_http:
+            parsed = await fetch_nebula_rates("madurai", http_client=mock_http, retry_delays=())
+        assert seen_auth == ["Bearer test-nebula-jwt"]
+        assert parsed.city == "madurai"
+    finally:
+        monkeypatch.delenv("DG_LIVE_RATE_API_KEY", raising=False)
+        get_settings.cache_clear()

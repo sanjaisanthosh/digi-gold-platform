@@ -5,8 +5,8 @@ os.environ.update(
     DG_ENV="test",
     DG_DATABASE_URL=os.environ.get(
         "DG_TEST_DATABASE_URL",
-        # "postgresql+asyncpg://digigold:digigold@localhost:5432/digigold_test",
-        "postgresql+asyncpg://postgres:postgres123@localhost:5432/digigold_test",
+        # "postgresql+asyncpg://postgres:postgres123@localhost:5432/digigold_test",
+        "postgresql+asyncpg://digigold:digigold@localhost:5432/digigold_test",
     ),
     DG_EMAIL_BACKEND="console",
     DG_MEDIA_DIR=tempfile.mkdtemp(prefix="digigold-media-"),

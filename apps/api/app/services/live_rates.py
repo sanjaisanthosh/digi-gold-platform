@@ -243,6 +243,16 @@ async def sync_live_rates(
                 fetched[city] = await fetch_nebula_rates(
                     city, http_client=http_client, retry_delays=retry_delays
                 )
+            except LiveRateError as exc:
+                failed_cities += 1
+                if "401" in str(exc) or "403" in str(exc):
+                    log.warning(
+                        "live gold rate auth failed for city=%s (check DG_LIVE_RATE_API_KEY): %s",
+                        city,
+                        exc,
+                    )
+                else:
+                    log.warning("live gold rate fetch failed for city=%s: %s", city, exc)
             except Exception:
                 failed_cities += 1
                 log.exception("live gold rate fetch failed for city=%s", city)
