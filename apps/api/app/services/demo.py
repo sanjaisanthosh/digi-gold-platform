@@ -12,9 +12,9 @@ from app.schemas.website import WebsiteSettings
 from app.services.tenants import create_tenant
 from app.services.users import create_staff_user
 
-PASSWORD = "Demo-pass-2026"
-PLATFORM_ADMIN = "admin@platform.example.com"
-OWNER = "owner@example.com"
+PASSWORD = "123456"
+PLATFORM_ADMIN = "admin@gmail.com"
+OWNER = "sivashreeadmin@gmail.com"
 SLUG = "demo"
 
 

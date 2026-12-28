@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     # Daily live gold rate sync (Nebula Metals API).
     live_rate_sync_enabled: bool = True
     live_rate_api_url: str = "https://workspace.nebulaapi.com/gold_price"
+    live_rate_api_key: str = ""
+    live_rate_api_auth_header: str = "Authorization"
+    live_rate_api_auth_scheme: str = "Bearer"
     live_rate_level: str = "retail"
     live_rate_default_city: str = "madurai"
     live_rate_sync_hour: int = 9

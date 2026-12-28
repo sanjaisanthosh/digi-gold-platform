@@ -33,7 +33,7 @@ def upgrade() -> None:
     op.add_column("gold_rates", sa.Column("market_timestamp", TS))
     op.add_column("gold_rates", sa.Column("rate_metadata", pg.JSONB))
 
-    op.drop_constraint("ck_gold_rates_purity", "gold_rates", type_="check")
+    op.drop_constraint("purity", "gold_rates", type_="check")
     op.create_check_constraint(
         "purity",
         "gold_rates",
@@ -42,7 +42,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint("ck_gold_rates_purity", "gold_rates", type_="check")
+    op.drop_constraint("purity", "gold_rates", type_="check")
     op.create_check_constraint("purity", "gold_rates", "purity IN ('22K', '24K')")
     for column in (
         "rate_metadata",

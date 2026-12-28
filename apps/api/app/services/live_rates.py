@@ -147,15 +147,31 @@ async def fetch_nebula_rates(
     settings = get_settings()
     city_norm = city.strip().lower()
     params = {"level": settings.live_rate_level, "city": city_norm}
+    headers: dict[str, str] = {}
+    if settings.live_rate_api_key:
+        scheme = settings.live_rate_api_auth_scheme.strip()
+        value = (
+            f"{scheme} {settings.live_rate_api_key}" if scheme else settings.live_rate_api_key
+        )
+        headers[settings.live_rate_api_auth_header] = value
 
     async def _request(client: httpx.AsyncClient) -> dict[str, Any]:
         last_exc: Exception | None = None
         attempts = len(retry_delays) + 1
         for attempt in range(attempts):
             try:
-                resp = await client.get(settings.live_rate_api_url, params=params)
+                resp = await client.get(
+                    settings.live_rate_api_url, params=params, headers=headers
+                )
                 resp.raise_for_status()
                 return resp.json()
+            except httpx.HTTPStatusError as exc:
+                last_exc = exc
+                retryable = exc.response.status_code >= 500 or exc.response.status_code == 429
+                if retryable and attempt < len(retry_delays):
+                    await asyncio.sleep(retry_delays[attempt])
+                    continue
+                break
             except (httpx.HTTPError, ValueError) as exc:
                 last_exc = exc
                 if attempt < len(retry_delays):
